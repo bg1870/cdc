@@ -22,7 +22,7 @@ services:
 
   # Airbyte Temporal (Workflow Engine)
   airbyte-temporal:
-    image: airbyte/temporal:latest
+    image: temporalio/auto-setup:1.20.0
     container_name: airbyte-temporal
     restart: unless-stopped
     environment:
@@ -32,15 +32,13 @@ services:
       POSTGRES_PWD: airbyte
       POSTGRES_SEEDS: airbyte-db
       DYNAMIC_CONFIG_FILE_PATH: config/dynamicconfig/development.yaml
-    volumes:
-      - ./airbyte-temporal-dynamicconfig:/etc/temporal/config/dynamicconfig
     depends_on:
       airbyte-db:
         condition: service_healthy
 
   # Airbyte Server (API & Webapp Backend)
   airbyte-server:
-    image: airbyte/server:latest
+    image: airbyte/server:0.50.33
     container_name: airbyte-server
     restart: unless-stopped
     environment:
@@ -71,7 +69,7 @@ services:
 
   # Airbyte Webapp (UI)
   airbyte-webapp:
-    image: airbyte/webapp:latest
+    image: airbyte/webapp:0.50.33
     container_name: airbyte-webapp
     restart: unless-stopped
     environment:
@@ -84,7 +82,7 @@ services:
 
   # Airbyte Worker (Executes sync jobs)
   airbyte-worker:
-    image: airbyte/worker:latest
+    image: airbyte/worker:0.50.33
     container_name: airbyte-worker
     restart: unless-stopped
     environment:
@@ -118,17 +116,17 @@ services:
 
   # Airbyte Connector Builder Server
   airbyte-connector-builder-server:
-    image: airbyte/connector-builder-server:latest
+    image: airbyte/connector-builder-server:0.50.33
     container_name: airbyte-connector-builder-server
     restart: unless-stopped
     environment:
-      AIRBYTE_VERSION: dev
+      AIRBYTE_VERSION: 0.50.33
     ports:
       - "8003:80"
 
   # Airbyte Cron (Scheduled jobs)
   airbyte-cron:
-    image: airbyte/cron:latest
+    image: airbyte/cron:0.50.33
     container_name: airbyte-cron
     restart: unless-stopped
     environment:
