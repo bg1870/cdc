@@ -1,0 +1,2 @@
+[Perplexity](https://www.perplexity.ai/search/i-want-to-research-how-to-buil-UQSoP6LBRcuWaWMg0rt4Bw?login-new=true&login-source=floatingSignup#1)
+[ChatGPT](https://chatgpt.com/share/68dfe1d5-a1e8-8009-a472-a9d427e05e09)

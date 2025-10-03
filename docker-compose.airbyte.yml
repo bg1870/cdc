@@ -1,0 +1,169 @@
+version: '3.8'
+
+services:
+  # Airbyte Database (PostgreSQL)
+  airbyte-db:
+    image: postgres:13-alpine
+    container_name: airbyte-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: airbyte
+      POSTGRES_PASSWORD: airbyte
+      POSTGRES_DB: airbyte
+    volumes:
+      - airbyte_db:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airbyte"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Airbyte Temporal (Workflow Engine)
+  airbyte-temporal:
+    image: airbyte/temporal:latest
+    container_name: airbyte-temporal
+    restart: unless-stopped
+    environment:
+      DB: postgresql
+      DB_PORT: 5432
+      POSTGRES_USER: airbyte
+      POSTGRES_PWD: airbyte
+      POSTGRES_SEEDS: airbyte-db
+      DYNAMIC_CONFIG_FILE_PATH: config/dynamicconfig/development.yaml
+    volumes:
+      - ./airbyte-temporal-dynamicconfig:/etc/temporal/config/dynamicconfig
+    depends_on:
+      airbyte-db:
+        condition: service_healthy
+
+  # Airbyte Server (API & Webapp Backend)
+  airbyte-server:
+    image: airbyte/server:latest
+    container_name: airbyte-server
+    restart: unless-stopped
+    environment:
+      DATABASE_USER: airbyte
+      DATABASE_PASSWORD: airbyte
+      DATABASE_HOST: airbyte-db
+      DATABASE_PORT: 5432
+      DATABASE_DB: airbyte
+      WORKSPACE_ROOT: /tmp/workspace
+      CONFIG_ROOT: /data
+      TRACKING_STRATEGY: logging
+      TEMPORAL_HOST: airbyte-temporal:7233
+      WORKER_ENVIRONMENT: docker
+      LOG_LEVEL: INFO
+      WEBAPP_URL: http://localhost:8000
+      INTERNAL_API_HOST: airbyte-server:8001
+    ports:
+      - "8001:8001"
+    volumes:
+      - airbyte_workspace:/tmp/workspace
+      - airbyte_data:/data
+      - airbyte_config:/configs
+    depends_on:
+      airbyte-db:
+        condition: service_healthy
+      airbyte-temporal:
+        condition: service_started
+
+  # Airbyte Webapp (UI)
+  airbyte-webapp:
+    image: airbyte/webapp:latest
+    container_name: airbyte-webapp
+    restart: unless-stopped
+    environment:
+      INTERNAL_API_HOST: airbyte-server:8001
+      CONNECTOR_BUILDER_API_HOST: airbyte-connector-builder-server:80
+    ports:
+      - "8000:80"
+    depends_on:
+      - airbyte-server
+
+  # Airbyte Worker (Executes sync jobs)
+  airbyte-worker:
+    image: airbyte/worker:latest
+    container_name: airbyte-worker
+    restart: unless-stopped
+    environment:
+      DATABASE_USER: airbyte
+      DATABASE_PASSWORD: airbyte
+      DATABASE_HOST: airbyte-db
+      DATABASE_PORT: 5432
+      DATABASE_DB: airbyte
+      WORKSPACE_ROOT: /tmp/workspace
+      CONFIG_ROOT: /data
+      TRACKING_STRATEGY: logging
+      TEMPORAL_HOST: airbyte-temporal:7233
+      WORKER_ENVIRONMENT: docker
+      LOG_LEVEL: INFO
+      INTERNAL_API_HOST: airbyte-server:8001
+      DOCKER_NETWORK: ${DOCKER_NETWORK:-airbyte_default}
+      LOCAL_DOCKER_MOUNT: /tmp/airbyte_local
+      WORKSPACE_DOCKER_MOUNT: airbyte_workspace
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - airbyte_workspace:/tmp/workspace
+      - airbyte_data:/data
+      - /tmp/airbyte_local:/tmp/airbyte_local
+    depends_on:
+      airbyte-db:
+        condition: service_healthy
+      airbyte-temporal:
+        condition: service_started
+      airbyte-server:
+        condition: service_started
+
+  # Airbyte Connector Builder Server
+  airbyte-connector-builder-server:
+    image: airbyte/connector-builder-server:latest
+    container_name: airbyte-connector-builder-server
+    restart: unless-stopped
+    environment:
+      AIRBYTE_VERSION: dev
+    ports:
+      - "8003:80"
+
+  # Airbyte Cron (Scheduled jobs)
+  airbyte-cron:
+    image: airbyte/cron:latest
+    container_name: airbyte-cron
+    restart: unless-stopped
+    environment:
+      DATABASE_USER: airbyte
+      DATABASE_PASSWORD: airbyte
+      DATABASE_HOST: airbyte-db
+      DATABASE_PORT: 5432
+      DATABASE_DB: airbyte
+      WORKSPACE_ROOT: /tmp/workspace
+      CONFIG_ROOT: /data
+      TEMPORAL_HOST: airbyte-temporal:7233
+      WORKER_ENVIRONMENT: docker
+      LOG_LEVEL: INFO
+      INTERNAL_API_HOST: airbyte-server:8001
+    volumes:
+      - airbyte_workspace:/tmp/workspace
+      - airbyte_data:/data
+    depends_on:
+      airbyte-db:
+        condition: service_healthy
+      airbyte-temporal:
+        condition: service_started
+      airbyte-server:
+        condition: service_started
+
+volumes:
+  airbyte_db:
+    driver: local
+  airbyte_workspace:
+    driver: local
+  airbyte_data:
+    driver: local
+  airbyte_config:
+    driver: local
+
+networks:
+  default:
+    name: airbyte_default
