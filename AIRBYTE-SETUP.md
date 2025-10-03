@@ -1,10 +1,42 @@
 # Airbyte Setup Guide
 
-This guide helps you run Airbyte using Docker Compose for local development and data integration.
+This guide helps you run Airbyte for local development and data integration.
 
-## Overview
+## ⚠️ Recommended Approach: Use `abctl`
 
-Airbyte is an open-source data integration platform that syncs data from sources to destinations. This setup includes:
+The **easiest and most reliable** way to run Airbyte locally is using the official `abctl` tool. The Docker Compose method below is provided for reference but may have version compatibility issues.
+
+### Install and Run with abctl (Recommended)
+
+**Mac/Linux:**
+```bash
+# Install abctl
+curl -LsfS https://get.airbyte.com | bash -
+
+# Run Airbyte
+abctl local install
+
+# Get credentials
+abctl local credentials
+```
+
+**Access Airbyte:** http://localhost:8000
+
+**Benefits:**
+- ✅ Always uses compatible versions
+- ✅ Automatic updates
+- ✅ Simpler management
+- ✅ Better error handling
+
+---
+
+## Alternative: Docker Compose (Advanced)
+
+⚠️ **Note:** The Docker Compose setup may have compatibility issues between Airbyte versions. Use `abctl` for a more reliable experience.
+
+### Overview
+
+This Docker Compose setup includes:
 
 - **Airbyte Webapp** (port 8000): Web UI for managing connections
 - **Airbyte Server** (port 8001): API backend
@@ -14,13 +46,13 @@ Airbyte is an open-source data integration platform that syncs data from sources
 - **Airbyte Connector Builder** (port 8003): Build custom connectors
 - **PostgreSQL** (port 5433): Airbyte's metadata database
 
-## Prerequisites
+### Prerequisites
 
 - Docker Desktop installed and running
 - At least 4 CPUs and 8GB RAM (recommended)
 - 2 CPUs and 8GB RAM minimum (low-resource mode)
 
-## Quick Start
+### Quick Start
 
 ### 1. Start Airbyte
 

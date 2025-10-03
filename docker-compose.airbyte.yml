@@ -1,11 +1,18 @@
 version: '3.8'
 
+x-logging: &default-logging
+  options:
+    max-size: "100m"
+    max-file: "5"
+  driver: json-file
+
 services:
   # Airbyte Database (PostgreSQL)
   airbyte-db:
     image: postgres:13-alpine
     container_name: airbyte-db
     restart: unless-stopped
+    logging: *default-logging
     environment:
       POSTGRES_USER: airbyte
       POSTGRES_PASSWORD: airbyte
@@ -25,13 +32,16 @@ services:
     image: temporalio/auto-setup:1.20.0
     container_name: airbyte-temporal
     restart: unless-stopped
+    logging: *default-logging
     environment:
       DB: postgresql
       DB_PORT: 5432
       POSTGRES_USER: airbyte
       POSTGRES_PWD: airbyte
       POSTGRES_SEEDS: airbyte-db
-      DYNAMIC_CONFIG_FILE_PATH: config/dynamicconfig/development.yaml
+      SKIP_DEFAULT_NAMESPACE_CREATION: "false"
+    ports:
+      - "7233:7233"
     depends_on:
       airbyte-db:
         condition: service_healthy
@@ -41,6 +51,7 @@ services:
     image: airbyte/server:0.50.33
     container_name: airbyte-server
     restart: unless-stopped
+    logging: *default-logging
     environment:
       DATABASE_USER: airbyte
       DATABASE_PASSWORD: airbyte
@@ -55,6 +66,10 @@ services:
       LOG_LEVEL: INFO
       WEBAPP_URL: http://localhost:8000
       INTERNAL_API_HOST: airbyte-server:8001
+      JOB_MAIN_CONTAINER_CPU_REQUEST: ""
+      JOB_MAIN_CONTAINER_CPU_LIMIT: ""
+      JOB_MAIN_CONTAINER_MEMORY_REQUEST: ""
+      JOB_MAIN_CONTAINER_MEMORY_LIMIT: ""
     ports:
       - "8001:8001"
     volumes:
@@ -72,6 +87,7 @@ services:
     image: airbyte/webapp:0.50.33
     container_name: airbyte-webapp
     restart: unless-stopped
+    logging: *default-logging
     environment:
       INTERNAL_API_HOST: airbyte-server:8001
       CONNECTOR_BUILDER_API_HOST: airbyte-connector-builder-server:80
@@ -85,6 +101,7 @@ services:
     image: airbyte/worker:0.50.33
     container_name: airbyte-worker
     restart: unless-stopped
+    logging: *default-logging
     environment:
       DATABASE_USER: airbyte
       DATABASE_PASSWORD: airbyte
@@ -101,6 +118,10 @@ services:
       DOCKER_NETWORK: ${DOCKER_NETWORK:-airbyte_default}
       LOCAL_DOCKER_MOUNT: /tmp/airbyte_local
       WORKSPACE_DOCKER_MOUNT: airbyte_workspace
+      JOB_MAIN_CONTAINER_CPU_REQUEST: ""
+      JOB_MAIN_CONTAINER_CPU_LIMIT: ""
+      JOB_MAIN_CONTAINER_MEMORY_REQUEST: ""
+      JOB_MAIN_CONTAINER_MEMORY_LIMIT: ""
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - airbyte_workspace:/tmp/workspace
@@ -119,6 +140,7 @@ services:
     image: airbyte/connector-builder-server:0.50.33
     container_name: airbyte-connector-builder-server
     restart: unless-stopped
+    logging: *default-logging
     environment:
       AIRBYTE_VERSION: 0.50.33
     ports:
@@ -129,6 +151,7 @@ services:
     image: airbyte/cron:0.50.33
     container_name: airbyte-cron
     restart: unless-stopped
+    logging: *default-logging
     environment:
       DATABASE_USER: airbyte
       DATABASE_PASSWORD: airbyte
